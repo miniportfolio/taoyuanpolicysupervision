@@ -111,15 +111,52 @@
       "<div><span>狀態</span>" + chips("st", STATUS, st) + "</div>" +
       (cats.length ? "<div><span>領域</span>" + chips("cat", cats, cat) + "</div>" : "") + "</div>" +
       '<p class="muted">' + list.length + " 項</p>" +
-      (list.length ? '<ul class="cards">' + list.map(function (p) {
-        var last = p._steps[0], lead = p._agencies.filter(function (r) { return r["角色"] === "主責"; })[0];
-        return '<li><a class="pc" href="#/policy/' + esc(p["政策ID"]) + '"><div class="top">' + statusPill(p["目前狀態"]) + srcType(p["來源類型"]) +
-          (p["需中央配合"] === "是" ? '<span class="tag cen">需中央配合</span>' : "") + "</div>" +
-          "<h3>" + esc(p["政策名稱"]) + "</h3>" +
-          '<div class="muted">' + (lead ? "主責：" + esc(agencyName(lead["局處ID"])) : "尚未標註主責局處") +
-          (last ? "　最新：" + esc(last["環節"]) + "（" + esc(last["日期"]) + "）" : "") + "</div></a></li>";
-      }).join("") + "</ul>" : empty("沒有符合條件的政見。"));
+      (list.length ? statusSummary(list) + groupByDom(list).map(function (g) {
+        return (g.dom ? '<h2 class="pdom">' + esc(g.dom) + " <small>" + g.items.length + " 項</small></h2>" : "") +
+          '<ul class="prows">' + g.items.map(prow).join("") + "</ul>";
+      }).join("") : empty("沒有符合條件的政見。"));
   };
+
+  // ---------- 政見長條 ----------
+  var STAGES = ["未啟動", "規劃中", "進行中", "已完成"];
+  function stageBar(status) {
+    var adj = status === "部分完成／調整", i = adj ? 3 : STAGES.indexOf(status), col = STC[STATUS.indexOf(status)] || "#bbb";
+    var cells = STAGES.map(function (s, k) {
+      var on = i >= 0 && k <= i;
+      return '<span class="sg' + (on ? " on" : "") + (k === i ? " cur" : "") + '"' + (on ? ' style="background:' + col + '"' : "") + "></span>";
+    }).join("");
+    var labels = STAGES.map(function (s, k) { return '<span class="' + (k === i && !adj ? "cur" : "") + '">' + s + "</span>"; }).join("");
+    return '<div class="sbar2' + (i < 0 ? " none" : "") + '" role="img" aria-label="狀態：' + esc(status || "未填") + '">' +
+      '<div class="sgs">' + cells + '</div><div class="sgl">' + labels + "</div></div>";
+  }
+  function prow(p) {
+    var last = p._steps[0], lead = p._agencies.filter(function (r) { return r["角色"] === "主責"; })[0];
+    return '<li><a class="prow" href="#/policy/' + esc(p["政策ID"]) + '">' +
+      '<div class="pmain"><div class="top">' + statusPill(p["目前狀態"]) + srcType(p["來源類型"]) +
+      (p["需中央配合"] === "是" ? '<span class="tag cen">需中央配合</span>' : "") + "</div>" +
+      "<h3>" + esc(p["政策名稱"]) + "</h3>" +
+      '<div class="muted">' + (lead ? "主責：" + esc(agencyName(lead["局處ID"])) : "尚未標註主責局處") + "</div></div>" +
+      '<div class="pstat">' + stageBar(p["目前狀態"]) +
+      '<div class="plast">' + (last ? "最新：" + esc(last["環節"]) + "・" + esc(last["日期"]) : '<span class="muted">尚無公開進度紀錄</span>') + "</div></div></a></li>";
+  }
+  function groupByDom(list) {
+    var out = [], idx = {};
+    list.forEach(function (p) {
+      var d = p["領域"] || p["類別"] || "未分類";
+      if (!(d in idx)) { idx[d] = out.length; out.push({ dom: d, items: [] }); }
+      out[idx[d]].items.push(p);
+    });
+    return out.length > 1 ? out : [{ dom: "", items: list }];
+  }
+  function statusSummary(list) {
+    var c = STATUS.map(function (s) { return list.filter(function (p) { return p["目前狀態"] === s; }).length; });
+    var none = list.length - c.reduce(function (a, b) { return a + b; }, 0);
+    var seg = c.map(function (n, i) { return n ? '<span style="flex:' + n + ";background:" + STC[i] + '" title="' + STATUS[i] + " " + n + ' 項"></span>' : ""; }).join("") +
+      (none ? '<span class="nf" style="flex:' + none + '" title="未填 ' + none + ' 項"></span>' : "");
+    var lg = c.map(function (n, i) { return n ? '<span class="lgr"><span class="dot" style="background:' + STC[i] + '"></span>' + STATUS[i] + " <b>" + n + "</b></span>" : ""; }).join("") +
+      (none ? '<span class="lgr"><span class="dot nf"></span>未填 <b>' + none + "</b></span>" : "");
+    return '<div class="psum"><div class="psumbar">' + seg + '</div><div class="legend">' + lg + "</div></div>";
+  }
 
   R.policy = function (id) {
     var p = D.policy[id]; if (!p) return notFound();
