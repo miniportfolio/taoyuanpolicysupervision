@@ -146,7 +146,15 @@
       if (!(d in idx)) { idx[d] = out.length; out.push({ dom: d, items: [] }); }
       out[idx[d]].items.push(p);
     });
-    return out.length > 1 ? out : [{ dom: "", items: list }];
+    // 完成度由高到低；同完成度看最新進度日期（新的在前）
+    var RANK = { "已完成": 5, "部分完成／調整": 4, "進行中": 3, "規劃中": 2, "未啟動": 1 };
+    var rk = function (p) { return RANK[p["目前狀態"]] || 0; };
+    var ld = function (p) { return p._steps[0] ? p._steps[0]["日期"] : ""; };
+    var cmp = function (a, b) { return rk(b) - rk(a) || (ld(b) > ld(a) ? 1 : ld(b) < ld(a) ? -1 : 0); };
+    var avg = function (g) { return g.items.reduce(function (s, p) { return s + rk(p); }, 0) / g.items.length; };
+    out.forEach(function (g) { g.items.sort(cmp); });
+    out.sort(function (a, b) { return avg(b) - avg(a); });
+    return out.length > 1 ? out : [{ dom: "", items: list.slice().sort(cmp) }];
   }
   function statusSummary(list) {
     var c = STATUS.map(function (s) { return list.filter(function (p) { return p["目前狀態"] === s; }).length; });
