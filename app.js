@@ -83,7 +83,7 @@
     var gz = P.filter(function (p) { return p["來源類型"] === "選舉公報"; }).length;
     return '<section class="hero"><h1>' + esc(CFG.siteName || "桃園市政監督") + "</h1>" +
       "<p>追蹤" + (CFG.mayor ? "桃園市長 <b>" + esc(CFG.mayor) + "</b>" : "桃園市長") + "的政見執行進度，以及市議員在議會的質詢表現。所有內容都附公開出處。</p>" +
-      '<p class="stance">站長公開支持民進黨，但對所有政黨用同一套標準檢驗。' + link("#/about", "立場與規則") + "</p></section>" +
+      '<p class="stance">對所有政黨、所有首長與議員，用同一套標準檢驗。' + link("#/about", "編輯原則") + "</p></section>" +
       '<section class="card"><h2>政見進度 <small>' + P.length + " 項（選舉公報 " + gz + " 項）</small></h2>" +
       '<div class="bar">' + bar + '</div><div class="legend">' + legend + "</div>" +
       '<a class="more" href="#/policies">看全部政見 →</a></section>' +
@@ -290,9 +290,9 @@
   };
 
   R.about = function () {
-    return "<h1>立場與規則</h1>" +
+    return "<h1>編輯原則</h1>" +
       '<p class="draft">草稿：請站長確認後再正式公開。</p>' +
-      '<section class="card"><h2>立場揭露</h2><p>站長公開支持民進黨。支持一個政黨，是希望它更好，所以對民進黨籍的首長與議員，一樣用同一套標準檢驗；不恰當的言行，一樣會記錄。</p></section>' +
+      '<section class="card"><h2>同一套標準</h2><p>不論政黨，所有首長與議員都用同一套標準檢驗；做到的、沒做到的、不恰當的言行，都依公開資料記錄。</p></section>' +
       '<section class="card"><h2>政見的基準</h2><ul class="plain">' +
       '<li><span class="tag gz">選舉公報</span>候選人登記在選舉公報上的政見，是正式承諾，也是主要追蹤基準。</li>' +
       '<li><span class="tag cm">競選期間說法</span>報導、政見會、文宣中的承諾，一樣追蹤，但標明出處，並和公報分開計算。</li>' +
