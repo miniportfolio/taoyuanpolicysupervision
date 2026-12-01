@@ -9,7 +9,7 @@ window.TW_CONFIG = {
   term: "2026–2030",
 
   // 瀏覽／分享次數統計：GoatCounter 的網站代碼（註冊時取的名字，例如 taoyuanwatch）。留空＝不統計
-  goatcounter: "",
+  goatcounter: "quinny",
 
   // 留空＝顯示範例資料（data/demo/），方便在資料填好前預覽版面
 };
