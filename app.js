@@ -710,16 +710,17 @@
     };
   }
   function shareBox(kind, id) {
-    return '<section class="card sharebox" data-kind="' + kind + '" data-id="' + esc(id) + '"><h2>做成字卡分享</h2>' +
-      '<div class="row fmt"><button type="button" class="chip on" data-f="post">貼文 4:5</button><button type="button" class="chip" data-f="story">限時動態 9:16</button>' +
-      '<button type="button" class="btn pri" data-make>產生字卡</button><span class="muted" id="shareCnt"></span></div><div id="cardOut"></div></section>';
+    return '<section class="card sharebox" data-kind="' + kind + '" data-id="' + esc(id) + '"><h2>分享</h2>' +
+      '<div class="row fmt"><span class="muted">選尺寸就會產生字卡：</span><button type="button" class="chip" data-f="post">貼文 4:5</button><button type="button" class="chip" data-f="story">限時動態 9:16</button>' +
+      '<span class="muted" id="shareCnt"></span></div><div id="cardOut"></div></section>';
   }
   function bindShare() {
     var box = document.querySelector(".sharebox"); if (!box || !window.ShareCard) return;
     var kind = box.dataset.kind, id = box.dataset.id, fmt = "post";
     var spath = "share/" + kind + "/" + id;
     gcShow(spath, document.getElementById("shareCnt"), "已被做成字卡分享 {n} 次");
-    ShareCard.bindFormatTabs(box, function (f) { fmt = f; if (document.getElementById("cardOut").innerHTML) make(); });
+    ShareCard.FORMATS.post.preview = "300px"; ShareCard.FORMATS.story.preview = "220px";
+    ShareCard.bindFormatTabs(box, function (f) { fmt = f; make(); });
     function make() {
       var obj = kind === "policy" ? D.policy[id] : D.councillor[id]; if (!obj) return;
       var name = kind === "policy" ? obj["政策名稱"] : obj["姓名"];
@@ -737,7 +738,6 @@
         }
       });
     }
-    box.querySelector("[data-make]").onclick = make;
   }
 
   var NAV = { home: "", map: "policies", org: "agencies", load: "agencies", policies: "policies", policy: "policies", agencies: "agencies", agency: "agencies", person: "agencies", councillors: "councillors", councillor: "councillors", cmap: "councillors", questions: "questions", about: "about" };

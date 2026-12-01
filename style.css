@@ -231,3 +231,5 @@ h2.pdom small{font-weight:400;color:var(--muted);font-size:.8rem}
 #cardOut{margin-top:12px}
 .pvline{font-size:.8rem;color:#888}
 @media (max-width:760px){.cmapwrap{grid-template-columns:1fr}}
+.sharebox #cardOut .fine{text-align:center}
+.sharebox #cardOut .row{justify-content:center}
