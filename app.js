@@ -317,7 +317,7 @@
     var list = D.T["議員"].filter(function (c) { return !party || c["政黨"] === party; });
     var dist = {}; list.forEach(function (c) { (dist[c["選區"] || "?"] = dist[c["選區"] || "?"] || []).push(c); });
     var keys = Object.keys(dist).sort(function (a, b) { return (+a || 99) - (+b || 99); });
-    return "<h1>市議員</h1>" + '<p class="muted">第 4 屆（2026–2030），共 ' + D.T["議員"].length + " 席。名單依 2026-11-28 開票結果，正式結果以中央選舉委員會公告為準。</p>" +
+    return "<h1>市議員</h1>" + subtabs(CL_TABS, "#/councillors") + '<p class="muted">第 4 屆（2026–2030），共 ' + D.T["議員"].length + " 席。名單依 2026-11-28 開票結果，正式結果以中央選舉委員會公告為準。</p>" +
       '<div class="filters"><div><span>政黨</span><a class="chip' + (party ? "" : " on") + '" href="' + qs(q, "party", "") + '">全部</a>' +
       parties.map(function (p) { return '<a class="chip' + (party === p ? " on" : "") + '" href="' + qs(q, "party", p) + '">' + esc(p) + "</a>"; }).join("") + "</div></div>" +
       (keys.length ? keys.map(function (k) {
@@ -354,6 +354,7 @@
   R.about = function () {
     return "<h1>編輯原則</h1>" +
       '<p class="draft">草稿：請站長確認後再正式公開。</p>' +
+      '<section class="card"><h2>瀏覽與分享次數</h2><p>本站用 GoatCounter 計算瀏覽與字卡分享次數：不使用 cookie、不記錄個人資料，只統計次數。用「我的位置」找議員時，位置只在你的瀏覽器裡計算，不會傳出去。</p></section>' +
       '<section class="card"><h2>同一套標準</h2><p>不論政黨，所有首長與議員都用同一套標準檢驗；做到的、沒做到的、不恰當的言行，都依公開資料記錄。</p></section>' +
       '<section class="card"><h2>政見的基準</h2><ul class="plain">' +
       '<li><span class="tag gz">選舉公報</span>候選人登記在選舉公報上的政見，是正式承諾，也是主要追蹤基準。</li>' +
@@ -561,15 +562,197 @@
     var r = parseHash(), s = Object.keys(o).map(function (x) { return encodeURIComponent(x) + "=" + encodeURIComponent(o[x]); }).join("&");
     return "#/" + r.page + (s ? "?" + s : "");
   }
-  var NAV = { home: "", map: "policies", org: "agencies", load: "agencies", policies: "policies", policy: "policies", agencies: "agencies", agency: "agencies", person: "agencies", councillors: "councillors", councillor: "councillors", questions: "questions", about: "about" };
+
+  // ================= 議員地圖檢索 =================
+  var CL_TABS = [["#/councillors", "議員列表"], ["#/cmap", "地圖檢索"]];
+  var TOWN2D = { "桃園區": 1, "龜山區": 2, "八德區": 3, "蘆竹區": 4, "大園區": 5, "大溪區": 6, "復興區": 6, "中壢區": 7, "平鎮區": 8, "楊梅區": 9, "龍潭區": 10, "新屋區": 11, "觀音區": 12 };
+  function clCard(c) {
+    return '<li><a href="#/councillor/' + esc(c["議員ID"]) + '"><b>' + esc(c["姓名"]) + '</b><span class="muted">' + esc(c["政黨"]) +
+      (c["連任"] && c["連任"] !== "否" ? "・" + esc(c["連任"] === "是" ? "連任" : c["連任"]) : "") + "</span><p>質詢 " + c._qs.length + " 次</p></a></li>";
+  }
+  R.cmap = function (q) {
+    var M = window.TY_MAP;
+    if (!M) return "<h1>市議員</h1>" + subtabs(CL_TABS, "#/cmap") + empty("地圖資料讀取失敗。");
+    var town = q.t && TOWN2D[q.t] ? q.t : "", d = town ? TOWN2D[town] : 0;
+    var byD = {}; D.T["議員"].forEach(function (c) { (byD[c["選區"]] = byD[c["選區"]] || []).push(c); });
+    var paths = Object.keys(M.d).map(function (t) {
+      var on = t === town || (d && TOWN2D[t] === d);
+      return '<a href="' + qs(q, "t", t) + '" aria-label="' + t + '"><path class="tw' + (on ? " on" : "") + '" data-t="' + t + '" d="' + M.d[t].path + '"><title>' + t + "（第 " + TOWN2D[t] + " 選區，" + ((byD[TOWN2D[t]] || []).length) + " 席）</title></path></a>";
+    }).join("");
+    var labels = Object.keys(M.d).map(function (t) {
+      var c = M.d[t].c; return '<text class="twl" x="' + c[0] + '" y="' + c[1] + '">' + t.replace("區", "") + "</text>";
+    }).join("");
+    var panel;
+    if (d) {
+      var cs = byD[d] || [];
+      panel = "<h2>" + esc(town) + ' <small>第 ' + d + " 選區" + (d === 6 ? "（大溪區、復興區合併）" : "") + "・" + cs.length + " 席</small></h2>" +
+        (cs.length ? '<ul class="ags">' + cs.map(clCard).join("") + "</ul>" : empty("這個選區還沒有議員資料。"));
+    } else {
+      panel = '<h2>點地圖上的行政區</h2><p class="muted">會列出該區的區域議員。也可以按「用我的位置找」，自動找出你所在的行政區（位置只在你的瀏覽器裡計算，不會傳出去）。</p>';
+    }
+    var abo = [13, 14].map(function (k) {
+      var cs = byD[k] || []; if (!cs.length) return "";
+      return "<h3>" + (k === 13 ? "平地原住民" : "山地原住民") + ' 選區 <small class="muted">全市・' + cs.length + ' 席</small></h3><ul class="ags">' + cs.map(clCard).join("") + "</ul>";
+    }).join("");
+    return "<h1>市議員</h1>" + subtabs(CL_TABS, "#/cmap") +
+      '<div class="cmapwrap"><div class="cmapbox"><div class="cmaptools"><button type="button" id="geoBtn">用我的位置找</button><span id="geoMsg" class="muted"></span></div>' +
+      '<svg id="tymap" viewBox="0 0 ' + M.W + " " + M.H + '" role="img" aria-label="桃園市行政區地圖">' + paths + labels + "</svg></div>" +
+      '<div class="cmappanel">' + panel + "</div></div>" +
+      (abo ? '<section class="card"><h2>原住民選區</h2><p class="muted">具原住民身分的選民不投區域議員，而是投全市的平地或山地原住民選區。</p>' + abo + "</section>" : "") +
+      '<p class="fine">地圖：內政部國土測繪中心鄉鎮市區界線（taiwan-atlas 簡化版）。選區對應依桃園市議會第 4 屆議員選舉區。</p>';
+  };
+  function bindCmap() {
+    var b = document.getElementById("geoBtn"), svg = document.getElementById("tymap"), msg = document.getElementById("geoMsg");
+    if (!b || !svg) return;
+    b.onclick = function () {
+      if (!navigator.geolocation) { msg.textContent = "這個瀏覽器不支援定位。"; return; }
+      msg.textContent = "定位中…";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var P = window.TY_MAP.proj, lon = pos.coords.longitude, lat = pos.coords.latitude;
+        var x = (lon - P.minX) * P.k * P.s, y = (P.maxY - lat) * P.s, pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+        var hit = null; svg.querySelectorAll("path.tw").forEach(function (p) { if (!hit && p.isPointInFill && p.isPointInFill(pt)) hit = p.dataset.t; });
+        if (hit) location.hash = "#/cmap?t=" + encodeURIComponent(hit);
+        else msg.textContent = "你目前的位置不在桃園市範圍內。";
+      }, function () { msg.textContent = "無法取得位置（可能未允許定位）。"; }, { timeout: 10000 });
+    };
+  }
+
+  // ================= 瀏覽與分享次數（GoatCounter，不用 cookie） =================
+  var GC = (CFG.goatcounter || "").trim();
+  function gcPath() { return "/" + (location.hash.replace(/^#\/?/, "") || ""); }
+  function gcCount(path, title, ev) {
+    if (!GC || D.demo) return;
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title || path, event: !!ev }); } catch (e) {}
+  }
+  function gcShow(path, el, fmt) {
+    if (!GC || !el) return;
+    fetch("https://" + GC + ".goatcounter.com/counter/" + encodeURIComponent(path) + ".json").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && el.isConnected) el.textContent = fmt.replace("{n}", j.count); }).catch(function () {});
+  }
+  if (GC) {
+    window.goatcounter = { no_onload: true, allow_local: false };
+    var gs = document.createElement("script"); gs.async = true; gs.src = "//gc.zgo.at/count.js"; gs.dataset.goatcounter = "https://" + GC + ".goatcounter.com/count";
+    gs.onload = function () { if (D) gcCount(gcPath(), document.title); };
+    document.head.appendChild(gs);
+  }
+  function viewStats() {
+    if (!GC) return;
+    var el = document.getElementById("pv");
+    gcShow(gcPath(), el, "本頁瀏覽 {n} 次");
+    gcShow("TOTAL", document.getElementById("pvAll"), "全站瀏覽 {n} 次");
+  }
+
+  // ================= 字卡分享 =================
+  var SITE_URL = "miniportfolio.github.io/taoyuanpolicysupervision";
+  function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
+    var lines = [], cur = "";
+    String(text).split("").forEach(function (ch) {
+      if (ch === "\n") { lines.push(cur); cur = ""; return; }
+      if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
+    });
+    if (cur) lines.push(cur);
+    if (maxLines && lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…"; }
+    lines.forEach(function (l, i) { ctx.fillText(l, x, y + i * lh); });
+    return y + lines.length * lh;
+  }
+  function cardFrame(ctx, I, kicker) {
+    var W = I.W, H = I.H, F = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle = "#f6f7f5"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#0f5c55"; ctx.fillRect(0, 0, W, 150);
+    ctx.fillStyle = "#fff"; ctx.font = "700 46px " + F; ctx.textBaseline = "top"; ctx.fillText(CFG.siteName || "桃園市政監督", 70, 50);
+    ctx.font = "400 30px " + F; ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.textAlign = "right"; ctx.fillText(kicker, W - 70, 60); ctx.textAlign = "left";
+    ctx.fillStyle = "#666"; ctx.font = "400 26px " + F;
+    ctx.fillText("資料來源與完整出處：" + SITE_URL, 70, H - 120);
+    ctx.fillText("整理日期 " + new Date().toISOString().slice(0, 10) + "・內容依公開資料，錯誤歡迎指正", 70, H - 80);
+    return F;
+  }
+  function drawPolicy(p) {
+    return function (ctx, I) {
+      var F = cardFrame(ctx, I, "政見追蹤"), W = I.W, x = 70, y = I.story ? 260 : 220, mw = W - 140;
+      var si = STATUS.indexOf(p["目前狀態"]), col = STC[si] || "#9aa3a3";
+      ctx.font = "700 30px " + F; ctx.fillStyle = col; var tag = p["目前狀態"] || "狀態未判定";
+      var tw = ctx.measureText(tag).width + 40; ctx.fillRect(x, y, tw, 56); ctx.fillStyle = "#fff"; ctx.fillText(tag, x + 20, y + 11);
+      ctx.fillStyle = "#555"; ctx.font = "400 30px " + F; ctx.fillText((p["市長"] || "") + "・" + (p["來源類型"] || "") + (p["領域"] ? "・" + p["領域"] : ""), x + tw + 24, y + 12);
+      y += 100; ctx.fillStyle = "#1c2323"; ctx.font = "700 " + (I.story ? 72 : 64) + "px " + F;
+      y = wrapText(ctx, p["政策名稱"], x, y, mw, I.story ? 96 : 84, 4) + 40;
+      // 四段長條
+      var stages = ["未啟動", "規劃中", "進行中", "已完成"], idx = p["目前狀態"] === "部分完成／調整" ? 3 : stages.indexOf(p["目前狀態"]), sw = (mw - 3 * 8) / 4;
+      stages.forEach(function (s, k) {
+        ctx.fillStyle = idx >= 0 && k <= idx ? col : "#e3e7e7"; ctx.fillRect(x + k * (sw + 8), y, sw, 34);
+        ctx.fillStyle = k === idx ? "#1c2323" : "#8a9292"; ctx.font = (k === idx ? "700 " : "400 ") + "26px " + F; ctx.textAlign = "center";
+        ctx.fillText(s, x + k * (sw + 8) + sw / 2, y + 48); ctx.textAlign = "left";
+      });
+      y += 120;
+      var last = p._steps[0];
+      ctx.fillStyle = "#0f5c55"; ctx.font = "700 34px " + F; ctx.fillText("目前停在哪裡", x, y); y += 56;
+      ctx.fillStyle = "#1c2323"; ctx.font = "400 34px " + F;
+      if (last) {
+        ctx.fillText(last["日期"] + "・" + last["環節"] + (last["局處ID"] ? "・" + agencyName(last["局處ID"]) : ""), x, y); y += 56;
+        ctx.fillStyle = "#444"; ctx.font = "400 32px " + F; y = wrapText(ctx, last["說明"] || "", x, y, mw, 48, I.story ? 8 : 4) + 30;
+      } else { ctx.fillText("目前沒有公開的進度紀錄", x, y); y += 70; }
+      if (p["原文"]) {
+        ctx.fillStyle = "#0f5c55"; ctx.font = "700 34px " + F; ctx.fillText(p["來源類型"] === "選舉公報" ? "選舉公報原文" : "原本的說法", x, y); y += 56;
+        ctx.fillStyle = "#555"; ctx.font = "400 30px " + F; wrapText(ctx, "「" + p["原文"] + "」", x, y, mw, 44, I.story ? 6 : 3);
+      }
+    };
+  }
+  function drawCouncillor(c) {
+    return function (ctx, I) {
+      var F = cardFrame(ctx, I, "市議員"), W = I.W, x = 70, y = I.story ? 280 : 230, mw = W - 140;
+      ctx.fillStyle = "#1c2323"; ctx.font = "700 96px " + F; y = wrapText(ctx, c["姓名"], x, y, mw, 116, 2) + 20;
+      ctx.fillStyle = "#555"; ctx.font = "400 36px " + F; ctx.fillText(c["政黨"] + "・第 " + c["選區"] + " 選區" + (DISTRICTS[c["選區"]] ? "（" + DISTRICTS[c["選區"]] + "）" : "") + (c["連任"] ? "・" + (c["連任"] === "是" ? "連任" : c["連任"]) : ""), x, y); y += 100;
+      ctx.fillStyle = "#0f5c55"; ctx.font = "700 36px " + F; ctx.fillText("議會質詢紀錄", x, y); y += 60;
+      ctx.fillStyle = "#1c2323"; ctx.font = "700 80px " + F; ctx.fillText(c._qs.length + " 次", x, y); y += 120;
+      var tc = {}; c._qs.forEach(function (q) { q._tags.forEach(function (t) { tc[t] = (tc[t] || 0) + 1; }); });
+      var tags = Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; }).slice(0, 6);
+      if (tags.length) { ctx.fillStyle = "#0f5c55"; ctx.font = "700 36px " + F; ctx.fillText("最常關心", x, y); y += 60; ctx.fillStyle = "#333"; ctx.font = "400 34px " + F; y = wrapText(ctx, tags.map(function (t) { return t + "（" + tc[t] + "）"; }).join("、"), x, y, mw, 50, 4) + 40; }
+      if (c["公報政見摘要"]) { ctx.fillStyle = "#0f5c55"; ctx.font = "700 36px " + F; ctx.fillText("選舉公報政見", x, y); y += 60; ctx.fillStyle = "#444"; ctx.font = "400 32px " + F; wrapText(ctx, c["公報政見摘要"], x, y, mw, 48, I.story ? 10 : 5); }
+    };
+  }
+  function shareBox(kind, id) {
+    return '<section class="card sharebox" data-kind="' + kind + '" data-id="' + esc(id) + '"><h2>做成字卡分享</h2>' +
+      '<div class="row fmt"><button type="button" class="chip on" data-f="post">貼文 4:5</button><button type="button" class="chip" data-f="story">限時動態 9:16</button>' +
+      '<button type="button" class="btn pri" data-make>產生字卡</button><span class="muted" id="shareCnt"></span></div><div id="cardOut"></div></section>';
+  }
+  function bindShare() {
+    var box = document.querySelector(".sharebox"); if (!box || !window.ShareCard) return;
+    var kind = box.dataset.kind, id = box.dataset.id, fmt = "post";
+    var spath = "share/" + kind + "/" + id;
+    gcShow(spath, document.getElementById("shareCnt"), "已被做成字卡分享 {n} 次");
+    ShareCard.bindFormatTabs(box, function (f) { fmt = f; if (document.getElementById("cardOut").innerHTML) make(); });
+    function make() {
+      var obj = kind === "policy" ? D.policy[id] : D.councillor[id]; if (!obj) return;
+      var name = kind === "policy" ? obj["政策名稱"] : obj["姓名"];
+      ShareCard.render({
+        format: fmt, out: "cardOut", fileName: (kind === "policy" ? "政見-" : "議員-") + name.slice(0, 20) + ".png",
+        title: name + "｜" + (CFG.siteName || "桃園市政監督"), text: name + "\n" + location.href,
+        draw: kind === "policy" ? drawPolicy(obj) : drawCouncillor(obj),
+        texts: { share: "分享字卡", download: "下載字卡" },
+        onDone: function () {
+          var out = document.getElementById("cardOut"); if (!out) return;
+          var once = false, mark = function () { if (once) return; once = true; gcCount(spath, "字卡：" + name, true); };
+          var sb = out.querySelector("[data-share]"), dl = out.querySelector("[data-download]");
+          if (dl) dl.addEventListener("click", mark);
+          if (sb) sb.addEventListener("click", mark);
+        }
+      });
+    }
+    box.querySelector("[data-make]").onclick = make;
+  }
+
+  var NAV = { home: "", map: "policies", org: "agencies", load: "agencies", policies: "policies", policy: "policies", agencies: "agencies", agency: "agencies", person: "agencies", councillors: "councillors", councillor: "councillors", cmap: "councillors", questions: "questions", about: "about" };
   function render(keep) {
     var r = parseHash(), f = R[r.page];
     $main.innerHTML = (D.sim ? '<div class="demo">目前是<b>模擬模式</b>：把黃世杰的 79 項政見全部放進來，看畫面會長怎樣。負責局處是站方初步判斷、尚未查證，狀態一律設為未啟動。<a href="./">回正式網站</a></div>' : D.demo ? '<div class="demo">目前是<b>示範模式</b>：政見進度、狀態與質詢都是虛構的範例。<a href="./">回正式網站</a></div>' : "") +
-      (f ? f(r.id && r.page !== "policies" ? r.id : r.q, r.q) : notFound());
-    bindMap();
+      (f ? f(r.id && r.page !== "policies" ? r.id : r.q, r.q) : notFound()) +
+      ((r.page === "policy" && D.policy[r.id]) ? shareBox("policy", r.id) : (r.page === "councillor" && D.councillor[r.id]) ? shareBox("councillor", r.id) : "");
+    bindMap(); bindCmap(); bindShare();
+    var pv = document.getElementById("pv"); if (pv) { pv.textContent = ""; }
     document.querySelectorAll("header nav a").forEach(function (a) { a.classList.toggle("on", a.dataset.k === NAV[r.page]); });
     var h1 = $main.querySelector("h1");
     document.title = (r.page === "home" ? "" : (h1 ? h1.textContent + "｜" : "")) + (CFG.siteName || "桃園市政監督");
+    if (!keep) gcCount(gcPath(), document.title);
+    viewStats();
     if (!keep) window.scrollTo(0, 0);
   }
 

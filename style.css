@@ -214,3 +214,20 @@ h2.pdom small{font-weight:400;color:var(--muted);font-size:.8rem}
 .bio{display:grid;grid-template-columns:3.2em 1fr;gap:6px 10px;margin:10px 0 4px;font-size:.92rem}
 .bio dt{color:var(--muted);font-weight:600}
 .bio dd{margin:0;line-height:1.6}
+
+/* 議員地圖 */
+.cmapwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start;margin:8px 0 20px}
+.cmapbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+#tymap{width:100%;height:auto;display:block}
+#tymap .tw{fill:#e6efed;stroke:#fff;stroke-width:1.5;cursor:pointer;transition:fill .15s}
+#tymap a:hover .tw,#tymap a:focus .tw{fill:#b9d8d2}
+#tymap .tw.on{fill:#00897b}
+#tymap .twl{font-size:15px;fill:#2b3a38;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:3px}
+.cmaptools{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.cmaptools button,.sharebox .btn{font:inherit;font-size:.9rem;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
+.sharebox .btn.pri{background:#0f5c55;color:#fff;border-color:#0f5c55}
+.sharebox .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.sharebox .chip{font:inherit;cursor:pointer}
+#cardOut{margin-top:12px}
+.pvline{font-size:.8rem;color:#888}
+@media (max-width:760px){.cmapwrap{grid-template-columns:1fr}}
