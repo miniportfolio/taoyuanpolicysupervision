@@ -261,6 +261,20 @@
       '<p class="fine">編制員額是法規允許的人數上限，不是實際在職人數，也不代表工作量，所以本站不拿它計算任何效率指標。' + src(STAFF_SRC, "資料來源：桃園市政府人事處") + "</p></section>";
   }
 
+  // 首長卡：現任＋學經歷，歷任表收進折疊
+  function headCard(h, hist) {
+    var p = h ? D.person[h["人物ID"]] : null;
+    var bio = p ? [["學歷", p["學歷"]], ["經歷", p["經歷"]]].filter(function (x) { return x[1]; }).map(function (x) {
+      return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]).replace(/；/g, "<br>") + "</dd>";
+    }).join("") : "";
+    return '<section class="card headcard"><h2>首長</h2>' +
+      (h ? '<p class="now"><b class="hname">' + personLink(h["人物ID"]) + "</b> " + esc(h["職稱"]) +
+        (h["到任日"] ? '<span class="muted">（' + esc(h["到任日"]) + " 到任）</span>" : '<span class="muted">（到任日待補）</span>') + "</p>" +
+        (bio ? '<dl class="bio">' + bio + "</dl>" + (p["學經歷出處"] ? '<p class="fine">' + src(p["學經歷出處"], "學經歷出處") + "</p>" : "") : '<p class="fine">學經歷尚未整理。</p>')
+        : empty("目前沒有首長資料。")) +
+      '<details class="ldet"><summary>歷任首長</summary>' + hist + "</details></section>";
+  }
+
   R.agency = function (id) {
     var a = D.agency[id]; if (!a) return notFound();
     var up = D.agency[a["上級局處ID"]], h = D.head(id);
@@ -274,11 +288,11 @@
     return '<nav class="crumb">' + link("#/agencies", "局處與職掌") + (up ? " / " + link("#/agency/" + up["局處ID"], up["名稱"]) : "") + "</nav>" +
       "<h1>" + esc(a["名稱"]) + "</h1>" +
       '<div class="top"><span class="tag">' + esc(a["層級"] || "") + "</span>" + src(a["官網"], "官網") + src(a["出處網址"], "職掌出處") + "</div>" +
+      headCard(h, hist) +
       '<section class="card"><h2>職掌</h2><p>' + esc(a["職掌摘要"] || "未填") + "</p>" +
       (up ? '<p class="muted">上級：' + agencyLink(up["局處ID"]) + "</p>" : "") +
       (a._children.length ? '<p class="muted">下屬機關（' + a._children.length + "）：" + a._children.map(function (c) { return agencyLink(c["局處ID"]); }).join("、") + "</p>" : "") +
       (a["備註"] ? '<p class="fine">' + esc(a["備註"]) + "</p>" : "") + "</section>" + staffSection(a) +
-      '<section class="card"><h2>首長</h2>' + (h ? '<p class="now">現任：' + personLink(h["人物ID"]) + " " + esc(h["職稱"]) + '<span class="muted">（' + esc(h["到任日"]) + " 到任）</span></p>" : "") + hist + "</section>" +
       '<section class="card"><h2>負責的政見</h2>' + pol + "</section>" +
       '<section class="card"><h2>擔任主管機關的進度</h2>' + steps(a._steps, true) + "</section>" +
       '<section class="card"><h2>被質詢紀錄</h2>' + qList(a._qs, { agency: 1 }) + "</section>";
@@ -288,24 +302,27 @@
     var p = D.person[id]; if (!p) return notFound();
     return '<nav class="crumb">' + link("#/agencies", "局處與職掌") + " / 官員</nav><h1>" + esc(p["姓名"]) + "</h1>" +
       (p["備註"] ? "<p>" + esc(p["備註"]) + "</p>" : "") +
+      ((p["學歷"] || p["經歷"]) ? '<section class="card"><h2>學經歷</h2><dl class="bio">' + [["學歷", p["學歷"]], ["經歷", p["經歷"]]].filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]).replace(/；/g, "<br>") + "</dd>"; }).join("") + "</dl>" + (p["學經歷出處"] ? '<p class="fine">' + src(p["學經歷出處"], "學經歷出處") + "</p>" : "") + "</section>" : "") +
       '<section class="card"><h2>任職紀錄</h2>' + (p._tenures.length ? '<ul class="plain">' + p._tenures.map(function (t) {
         return "<li>" + agencyLink(t["局處ID"]) + " " + esc(t["職稱"]) + '　<span class="muted">' + esc(t["到任日"]) + " – " + (t._current ? "在任" : esc(t["卸任日"])) + "</span> " + src(t["出處網址"]) + "</li>";
       }).join("") + "</ul>" : empty("還沒有任職紀錄。")) + "</section>" +
       '<section class="card"><h2>議會答詢</h2>' + qList(p._qs, { person: 1 }) + "</section>";
   };
 
+  var DISTRICTS = { 1: "桃園區", 2: "龜山區", 3: "八德區", 4: "蘆竹區", 5: "大園區", 6: "大溪區、復興區", 7: "中壢區", 8: "平鎮區", 9: "楊梅區", 10: "龍潭區", 11: "新屋區", 12: "觀音區", 13: "平地原住民", 14: "山地原住民" };
+  function distName(k) { return "第 " + esc(k) + " 選區" + (DISTRICTS[k] ? "（" + DISTRICTS[k] + "）" : ""); }
   R.councillors = function (q) {
     var party = q.party || "";
     var parties = []; D.T["議員"].forEach(function (c) { if (c["政黨"] && parties.indexOf(c["政黨"]) < 0) parties.push(c["政黨"]); });
     var list = D.T["議員"].filter(function (c) { return !party || c["政黨"] === party; });
     var dist = {}; list.forEach(function (c) { (dist[c["選區"] || "?"] = dist[c["選區"] || "?"] || []).push(c); });
     var keys = Object.keys(dist).sort(function (a, b) { return (+a || 99) - (+b || 99); });
-    return "<h1>市議員</h1>" +
+    return "<h1>市議員</h1>" + '<p class="muted">第 4 屆（2026–2030），共 ' + D.T["議員"].length + " 席。名單依 2026-11-28 開票結果，正式結果以中央選舉委員會公告為準。</p>" +
       '<div class="filters"><div><span>政黨</span><a class="chip' + (party ? "" : " on") + '" href="' + qs(q, "party", "") + '">全部</a>' +
       parties.map(function (p) { return '<a class="chip' + (party === p ? " on" : "") + '" href="' + qs(q, "party", p) + '">' + esc(p) + "</a>"; }).join("") + "</div></div>" +
       (keys.length ? keys.map(function (k) {
-        return "<h2>第 " + esc(k) + ' 選區</h2><ul class="ags">' + dist[k].map(function (c) {
-          return '<li><a href="#/councillor/' + esc(c["議員ID"]) + '"><b>' + esc(c["姓名"]) + '</b><span class="muted">' + esc(c["政黨"]) + (c["連任"] === "是" ? "・連任" : "") + "</span>" +
+        return "<h2>" + distName(k) + ' <small>' + dist[k].length + ' 席</small></h2><ul class="ags">' + dist[k].map(function (c) {
+          return '<li><a href="#/councillor/' + esc(c["議員ID"]) + '"><b>' + esc(c["姓名"]) + '</b><span class="muted">' + esc(c["政黨"]) + (c["連任"] === "是" ? "・連任" : c["連任"] && c["連任"] !== "否" ? "・" + esc(c["連任"]) : "") + "</span>" +
             "<p>質詢 " + c._qs.length + " 次</p></a></li>";
         }).join("") + "</ul>";
       }).join("") : empty("還沒有議員資料。"));
@@ -316,7 +333,7 @@
     var tc = {}; c._qs.forEach(function (q) { q._tags.forEach(function (t) { tc[t] = (tc[t] || 0) + 1; }); });
     var tags = Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; });
     return '<nav class="crumb">' + link("#/councillors", "市議員") + "</nav><h1>" + esc(c["姓名"]) + "</h1>" +
-      '<div class="top"><span class="tag">' + esc(c["政黨"]) + '</span><span class="tag">第 ' + esc(c["選區"]) + " 選區</span>" +
+      '<div class="top"><span class="tag">' + esc(c["政黨"]) + '</span><span class="tag">' + distName(c["選區"]) + "</span>" +
       (c["屆別"] ? '<span class="tag">第 ' + esc(c["屆別"]) + " 屆</span>" : "") + (c["連任"] === "是" ? '<span class="tag">連任</span>' : "") + "</div>" +
       '<div class="grid2"><section class="card"><h2>選舉公報上說要關注的議題</h2><p>' + esc(c["公報政見摘要"] || "未填") + "</p>" + src(c["出處網址"]) + "</section>" +
       '<section class="card"><h2>實際質詢的主題</h2>' + (tags.length ? '<ul class="plain">' + tags.map(function (t) { return '<li><span class="tag">' + esc(t) + "</span> " + tc[t] + " 次</li>"; }).join("") + "</ul>" : empty("還沒有質詢紀錄。")) +

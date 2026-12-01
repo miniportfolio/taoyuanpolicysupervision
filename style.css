@@ -210,3 +210,7 @@ h2.pdom small{font-weight:400;color:var(--muted);font-size:.8rem}
 .sbar2 .sgl .cur{color:var(--ink);font-weight:700}
 .plast{font-size:.8rem;color:#555;margin-top:4px;text-align:right}
 @media (max-width:720px){.prow{grid-template-columns:1fr}.plast{text-align:left}}
+.headcard .hname{font-size:1.25rem}
+.bio{display:grid;grid-template-columns:3.2em 1fr;gap:6px 10px;margin:10px 0 4px;font-size:.92rem}
+.bio dt{color:var(--muted);font-weight:600}
+.bio dd{margin:0;line-height:1.6}
