@@ -711,7 +711,7 @@
   }
   function shareBox(kind, id) {
     return '<section class="card sharebox" data-kind="' + kind + '" data-id="' + esc(id) + '"><h2>分享</h2>' +
-      '<div class="row fmt"><span class="muted">選尺寸就會產生字卡：</span><button type="button" class="chip" data-f="post">貼文 4:5</button><button type="button" class="chip" data-f="story">限時動態 9:16</button>' +
+      '<div class="row fmt"><button type="button" class="chip" data-f="post">貼文 4:5</button><button type="button" class="chip" data-f="story">限時動態 9:16</button>' +
       '<span class="muted" id="shareCnt"></span></div><div id="cardOut"></div></section>';
   }
   function bindShare() {
